@@ -101,10 +101,13 @@ export async function ragChatStream({ ticker, question, llm_backend, llm_model, 
       if (line.startsWith("event: ")) {
         eventType = line.slice(7).trim();
       } else if (line.startsWith("data: ") && eventType) {
+        let data;
         try {
-          const data = JSON.parse(line.slice(6));
-          onEvent(eventType, data);
-        } catch { /* skip malformed */ }
+          data = JSON.parse(line.slice(6));
+        } catch { data = undefined; /* skip malformed */ }
+        // Hors du try : une erreur levée par onEvent (événement "error")
+        // doit remonter jusqu'à l'écran.
+        if (data !== undefined) onEvent(eventType, data);
         eventType = "";
       }
     }

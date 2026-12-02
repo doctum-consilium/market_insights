@@ -151,15 +151,25 @@ def rag_chat_stream(
             "message": f"Génération ({llm.name})…",
         })
 
-        if hasattr(llm, "generate_stream"):
-            for chunk in llm.generate_stream(prompt, system=system):
-                clean = _URL_RE.sub("", chunk)
-                if clean:
-                    yield _sse("token", {"text": clean})
-        else:
-            resp = llm.generate(prompt, system=system)
-            for w in _clean(resp.text).split(" "):
-                yield _sse("token", {"text": w + " "})
+        try:
+            if hasattr(llm, "generate_stream"):
+                for chunk in llm.generate_stream(prompt, system=system):
+                    clean = _URL_RE.sub("", chunk)
+                    if clean:
+                        yield _sse("token", {"text": clean})
+            else:
+                resp = llm.generate(prompt, system=system)
+                for w in _clean(resp.text).split(" "):
+                    yield _sse("token", {"text": w + " "})
+        except Exception as exc:
+            # Sans cet événement, le flux se coupait en silence : l'écran
+            # montrait les sources et aucune réponse.
+            logger.warning("RAG stream: échec du LLM %s: %s", llm.name, exc)
+            yield _sse("error", {
+                "message": f"Le modèle n'a pas répondu ({llm.name}"
+                           f"{' / ' + llm_model if llm_model else ''}) : {exc}",
+            })
+            return
 
         yield _sse("status", {
             "step": "llm_done",
