@@ -19,7 +19,8 @@ def test_stream_emet_une_erreur_si_le_llm_echoue(monkeypatch):
     monkeypatch.setattr(chat, "retrieve_context", lambda *a, **k: [])
     monkeypatch.setattr(chat, "get_llm", lambda *a, **k: _LLMRefuse())
 
-    events = list(chat.rag_chat_stream(None, "AAPL", "Risques ?", llm_model="qwen2.5:0.5b"))
+    flux = chat.rag_chat_stream(None, "AAPL", "Risques ?", llm_model="qwen2.5:0.5b")
+    events = list(flux)
     names = [e.split("\n")[0].removeprefix("event: ") for e in events]
 
     assert "error" in names
