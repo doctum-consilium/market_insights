@@ -3,9 +3,9 @@ import { Card, Label, Tag } from "./ui";
 import { ragChatStream, getLlmProviders, indexRag, getRagStats } from "../services/api";
 
 const PROV_COLORS = { litellm:"#111827", openai:"#10a37f", anthropic:"#d97706", mistral:"#f97316", groq:"#6366f1", lmstudio:"#a78bfa", fallback:"var(--muted)" };
-// Modèle local le plus léger disponible sur la gateway (~2× plus rapide que
-// llama3.2:1b sur CPU). Priorité à la fluidité de la réponse en streaming.
-const FORCED_LITELLM_MODEL = "qwen2.5:0.5b";
+// Modèle local le plus léger (~2× plus rapide que llama3.2:1b sur CPU), pris
+// seulement si la clé de la passerelle y a droit ; sinon le premier proposé.
+const PREFERRED_LITELLM_MODEL = "qwen2.5:0.5b";
 
 function visibleProviders(providers) {
   return providers.filter(provider => provider.name !== "ollama");
@@ -13,8 +13,8 @@ function visibleProviders(providers) {
 
 function preferredModel(provider) {
   if (!provider?.models?.length) return "";
-  if (provider.name === "litellm") {
-    return FORCED_LITELLM_MODEL;
+  if (provider.name === "litellm" && provider.models.includes(PREFERRED_LITELLM_MODEL)) {
+    return PREFERRED_LITELLM_MODEL;
   }
   return provider.models[0];
 }
@@ -58,21 +58,12 @@ export function RagChatTab({ ticker }) {
 
   const curProv = providers.find(p => p.name === backend);
   const models = curProv?.models || [];
-  const modelOptions = (backend === "litellm" && models.length > 0)
-    ? models.map(m => ({ value: m, disabled: m !== FORCED_LITELLM_MODEL }))
-    : models.map(m => ({ value: m, disabled: false }));
   const pickBackend = (name) => {
     setBackend(name);
     const p = providers.find(x => x.name === name);
     if (p?.models?.length) setModel(preferredModel(p));
     else setModel("");
   };
-
-  useEffect(() => {
-    if (backend === "litellm" && model !== FORCED_LITELLM_MODEL) {
-      setModel(FORCED_LITELLM_MODEL);
-    }
-  }, [backend, model]);
 
   const send = useCallback(async () => {
     const q = input.trim(); if (!q || loading) return;
@@ -102,6 +93,8 @@ export function RagChatTab({ ticker }) {
             case "done":
               llmInfo = data;
               break;
+            case "error":
+              throw new Error(data.message || "Le modèle n'a pas répondu.");
           }
         }
       );
@@ -195,18 +188,11 @@ export function RagChatTab({ ticker }) {
           <Card delay={120}><Label>Modèle</Label>
             <select
               className="select input-mono"
-              value={backend === "litellm" ? FORCED_LITELLM_MODEL : model}
-              onChange={e => {
-                if (backend !== "litellm") setModel(e.target.value);
-              }}
+              value={model}
+              onChange={e => setModel(e.target.value)}
               style={{ width:"100%", marginTop:6 }}
             >
-              {backend === "litellm" && !models.includes(FORCED_LITELLM_MODEL) && (
-                <option value={FORCED_LITELLM_MODEL}>{FORCED_LITELLM_MODEL} (forced)</option>
-              )}
-              {modelOptions.map(m => (
-                <option key={m.value} value={m.value} disabled={m.disabled}>{m.value}</option>
-              ))}
+              {models.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
           </Card>
         )}

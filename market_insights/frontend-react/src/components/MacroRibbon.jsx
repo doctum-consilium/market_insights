@@ -29,7 +29,7 @@ export function MacroRibbon({ macro }) {
           {label} <span className="fw-700" style={{ color: "var(--text)" }}>{typeof value === "number" ? value.toFixed(2) : value}{label !== "VIX" ? "%" : ""}</span>
         </span>
       ))}
-      <span className="muted" style={{ marginLeft: "auto" }}>{macro?.source === "fred" ? "FRED Live" : "Sample"}</span>
+      <span className="muted" style={{ marginLeft: "auto" }}>{macro?.source === "fred" ? "FRED Live" : "Données d'exemple"}</span>
     </div>
   );
 }
