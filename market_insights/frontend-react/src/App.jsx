@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { Pill, VerdictBadge, Num, Tag, Skeleton, ThemeToggle } from "./components/ui";
 import { MacroRibbon } from "./components/MacroRibbon";
+import { BandeauExemple } from "./components/BandeauExemple";
 import { OverviewTab } from "./components/OverviewTab";
 import { TechniqueTab } from "./components/TechniqueTab";
 import { FondamentauxTab } from "./components/FondamentauxTab";
@@ -50,6 +51,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <BandeauExemple macro={macro} />
       <MacroRibbon macro={macro} />
 
       {/* Header */}
